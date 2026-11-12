@@ -208,6 +208,7 @@ Standout sub-collections:
 - **Type-to-search** user picker in the Find tab (not a giant dropdown of every server user)
 - **Red unread badge** on the floating button + Requests tab when someone has sent you a friend request
 - **Mutual** indicator on friend rows; **Auto-accept** kicks in if the target has already sent a request to you
+- **Per-user off switch (#167)** — an admin can take chosen accounts out of Friends and messaging entirely; see [Admin features](#-admin-features)
 - **Privacy toggles** in user settings: *Appear offline to friends* (always shows you as offline), *Hide what I'm watching* (still online, but the series/episode is hidden), and *Hide my last watched when offline*. Enforced server-side in `FriendsService.BuildFriendRow` — can't be bypassed by client tampering
 - **Compact request rows** — Accept / Decline / Cancel buttons are icon-only with tooltips, so the Requests tab doesn't visually bloat
 - Drawer follows the Classic/Revamp toggle — sets `body[data-ab-style="revamp"]` so the same tokens apply globally
@@ -327,6 +328,7 @@ A gear icon on the achievements page opens a full settings panel with auto-save:
 - **Feature Controls** — kill switches for leaderboard, compare, activity feed, prestige, quests
 - **Force Privacy Mode** — override all users to hidden from all social features
 - **Keep accounts hidden from the login screen out of other users' views (#138)**: an account with Jellyfin's *Hide this user from login screens* stays out of the leaderboards, the activity feed, friend search, compare and profile cards for everyone else. Hidden accounts, administrators and the account's existing friends still see it. Off by default, and with every account hidden from the login screen it changes nothing even when on, since hidden accounts see each other
+- **Friends and messaging off for chosen users (#167)** — tick accounts on the config page, such as a shared family account a child uses. A ticked account gets no Friends button, cannot send or receive friend requests or messages, and does not appear in anyone's friend search or friends list; badges, leaderboards and quests are unchanged
 - **Max Equipped Badges** — server-wide cap (1-10)
 - **Restrict Badge Visibility** — users can only see their own badges
 - **Disable Badge Categories** — hide entire categories (e.g. "Late Night" for family servers)

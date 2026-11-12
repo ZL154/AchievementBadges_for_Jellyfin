@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.AchievementBadges.Helpers;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -126,6 +127,9 @@ public class MessagingService : IDisposable
             if (pid == creatorId) continue;
             if (!_friends.AreMutualFriends(creatorId, pid))
                 return (false, "You can only add friends to a group.", null);
+            // [issue #167]
+            if (SocialRestriction.IsRestricted(pid))
+                return (false, "One or more members can't use messaging.", null);
             if (IsEitherBlocked(creatorId, pid))
                 return (false, "One or more members block/are blocked.", null);
         }
@@ -157,6 +161,8 @@ public class MessagingService : IDisposable
             if (conv.ParticipantIds.Count >= MaxGroupParticipants) return (false, $"Group is full ({MaxGroupParticipants}).");
             if (!_friends.AreMutualFriends(callerId, newUserId))
                 return (false, "You can only add your own friends.");
+            // [issue #167]
+            if (SocialRestriction.IsRestricted(newUserId)) return (false, "That account can't use messaging.");
             conv.ParticipantIds.Add(newUserId);
             Save();
         }
@@ -316,6 +322,8 @@ public class MessagingService : IDisposable
             var other = NormalizeId(conv.ParticipantIds.First(p => NormalizeId(p) != callerId));
             if (!_friends.AreMutualFriends(callerId, other)) return (false, "You can only message friends.", null);
             if (IsEitherBlocked(callerId, other))             return (false, "Message could not be delivered.", null);
+            // [issue #167] Same answer as a block: the sender learns nothing more.
+            if (SocialRestriction.IsRestricted(other))        return (false, "Message could not be delivered.", null);
         }
 
         if (!CheckAndRecordRate(callerId))

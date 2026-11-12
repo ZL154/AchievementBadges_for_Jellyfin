@@ -3112,6 +3112,8 @@ public class AchievementBadgeService : IDisposable
     {
         return _userManager.EnumerateAll()
             .Where(u => CanSee(viewerUserId, u.Id.ToString("D")))
+            // [issue #167] Nobody can friend or message a restricted account.
+            .Where(u => !SocialRestriction.IsRestricted(u.Id.ToString("N")))
             .OrderBy(u => u.Username, StringComparer.OrdinalIgnoreCase)
             .Select(u => (object)new { Id = u.Id.ToString("N"), Name = u.Username })
             .ToList();

@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.AchievementBadges.Helpers;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -197,6 +198,8 @@ public class FriendsService
                     .Where(uid => !string.Equals(uid, userId, StringComparison.OrdinalIgnoreCase))
                     // [issue #138] "Everyone" means everyone this user may see.
                     .Where(uid => _badgeService.CanSee(userId, uid))
+                    // [issue #167] Not a restricted account either.
+                    .Where(uid => !SocialRestriction.IsRestricted(uid))
                     .Select(uid => BuildFriendRow(userId, uid, sessionByUser))
                     .OrderByDescending(x => x.Online)
                     .ThenBy(x => x.UserName ?? string.Empty, StringComparer.OrdinalIgnoreCase)
@@ -222,6 +225,7 @@ public class FriendsService
 
         friends = (profile.Friends ?? new List<string>())
             .Select(NormalizeId).Distinct()
+            .Where(fid => !SocialRestriction.IsRestricted(fid))
             .Select(fid => BuildFriendRow(userId, fid, sessionByUser))
             .OrderByDescending(x => x.Online)
             .ThenBy(x => x.UserName ?? string.Empty, StringComparer.OrdinalIgnoreCase)
@@ -229,11 +233,13 @@ public class FriendsService
 
         var incoming = (profile.FriendRequestsReceived ?? new List<string>())
             .Select(NormalizeId).Distinct()
+            .Where(fid => !SocialRestriction.IsRestricted(fid))
             .Select(fid => new { UserId = fid, UserName = ResolveUserName(fid) })
             .ToList();
 
         var outgoing = (profile.FriendRequestsSent ?? new List<string>())
             .Select(NormalizeId).Distinct()
+            .Where(fid => !SocialRestriction.IsRestricted(fid))
             .Select(fid => new { UserId = fid, UserName = ResolveUserName(fid) })
             .ToList();
 
@@ -318,6 +324,8 @@ public class FriendsService
         userId = NormalizeId(userId);
         targetUserId = NormalizeId(targetUserId);
         if (userId == targetUserId) return (false, "Can't add yourself.");
+        // [issue #167] The route already stops a restricted caller.
+        if (SocialRestriction.IsRestricted(targetUserId)) return (false, "This account can't receive friend requests.");
         if (!Guid.TryParse(targetUserId, out var targetGuid)) return (false, "Invalid user id.");
         try
         {
@@ -364,6 +372,7 @@ public class FriendsService
         userId = NormalizeId(userId);
         otherUserId = NormalizeId(otherUserId);
         if (userId == otherUserId) return (false, "Invalid.");
+        if (SocialRestriction.IsRestricted(otherUserId)) return (false, "This account can't add friends.");
 
         var me = _badgeService.GetOrCreateProfileDirect(userId);
         var other = _badgeService.GetOrCreateProfileDirect(otherUserId);

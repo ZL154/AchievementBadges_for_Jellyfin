@@ -534,15 +534,19 @@ public class AchievementBadgesController : ControllerBase
 
     private bool FriendsFeatureOn => Plugin.Instance?.Configuration?.FriendsEnabled ?? true;
 
+    // [issue #167] Friends and messaging for this account: off when the
+    // admin switched the feature off for everyone, or for this account.
+    private bool FriendsOnFor(string? userId) => FriendsFeatureOn && !SocialRestriction.IsRestricted(userId);
+
     // [issue #138] The signed-in user, for the views that depend on who is
     // looking. The same claim the activity feed and compare already read.
-    private string? CallerUserId() => User.FindFirst("Jellyfin-UserId")?.Value;
+    private string? CallerUserId() => HttpContext?.User?.FindFirst("Jellyfin-UserId")?.Value;
 
     [HttpGet("users/{userId}/friends")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult GetFriends([FromRoute] string userId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Friends = new List<object>(), Incoming = new List<object>(), Outgoing = new List<object>() });
+        if (!FriendsOnFor(userId)) return Ok(new { Friends = new List<object>(), Incoming = new List<object>(), Outgoing = new List<object>() });
         return Ok(_friendsService.List(userId));
     }
 
@@ -563,7 +567,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult SendFriendRequest([FromRoute] string userId, [FromRoute] string friendUserId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Friends feature disabled by admin." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Friends feature disabled by admin." });
         var (ok, message) = _friendsService.SendRequest(userId, friendUserId);
         return Ok(new { Success = ok, Message = message });
     }
@@ -573,7 +577,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult AcceptFriendRequest([FromRoute] string userId, [FromRoute] string friendUserId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Friends feature disabled by admin." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Friends feature disabled by admin." });
         var (ok, message) = _friendsService.Accept(userId, friendUserId);
         return Ok(new { Success = ok, Message = message });
     }
@@ -583,7 +587,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult RemoveFriend([FromRoute] string userId, [FromRoute] string friendUserId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Friends feature disabled by admin." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Friends feature disabled by admin." });
         var (ok, message) = _friendsService.Remove(userId, friendUserId);
         return Ok(new { Success = ok, Message = message });
     }
@@ -599,7 +603,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult GetUnreadMessageCount([FromRoute] string userId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Count = 0 });
+        if (!FriendsOnFor(userId)) return Ok(new { Count = 0 });
         return Ok(new { Count = _messagingService.GetUnreadCount(userId) });
     }
 
@@ -608,7 +612,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult GetMessageThreads([FromRoute] string userId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Threads = new List<object>() });
+        if (!FriendsOnFor(userId)) return Ok(new { Threads = new List<object>() });
         return Ok(new { Threads = _messagingService.GetThreads(userId) });
     }
 
@@ -621,7 +625,7 @@ public class AchievementBadgesController : ControllerBase
         [FromRoute] string otherUserId,
         [FromQuery] int limit = 200)
     {
-        if (!FriendsFeatureOn) return Ok(new { Messages = new List<object>() });
+        if (!FriendsOnFor(userId)) return Ok(new { Messages = new List<object>() });
         // v1.8.58 security: clamp `limit` so an authenticated user can't
         // request an unbounded message dump.
         limit = Math.Clamp(limit, 1, 500);
@@ -644,7 +648,7 @@ public class AchievementBadgesController : ControllerBase
         [FromRoute] string otherUserId,
         [FromBody] SendMessageRequest body)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Messaging disabled by admin." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled by admin." });
         var fromName = User.FindFirst("Jellyfin-User")?.Value
                        ?? User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
                        ?? User.Identity?.Name
@@ -662,7 +666,7 @@ public class AchievementBadgesController : ControllerBase
         [FromRoute] string messageId,
         [FromBody] EditMessageRequest body)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Messaging disabled." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err, msg) = _messagingService.EditMessage(userId, messageId, body?.Text ?? string.Empty);
         return Ok(new { Success = ok, Message = err, Updated = msg });
     }
@@ -672,7 +676,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult DeleteMessage([FromRoute] string userId, [FromRoute] string messageId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Messaging disabled." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err) = _messagingService.DeleteMessage(userId, messageId);
         return Ok(new { Success = ok, Message = err });
     }
@@ -682,7 +686,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult ClearDmByOther([FromRoute] string userId, [FromRoute] string otherUserId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Messaging disabled." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, deleted) = _messagingService.ClearDmByOtherUser(userId, otherUserId);
         return Ok(new { Success = ok, Deleted = deleted });
     }
@@ -694,7 +698,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult GetConversation([FromRoute] string userId, [FromRoute] string convId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false });
         var c = _messagingService.GetConversation(userId, convId);
         if (c == null) return Ok(new { Success = false, Message = "Not found or not a participant." });
         return Ok(new { Success = true, Conversation = c });
@@ -705,7 +709,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult GetConvMessages([FromRoute] string userId, [FromRoute] string convId, [FromQuery] int limit = 200)
     {
-        if (!FriendsFeatureOn) return Ok(new { Messages = new List<object>() });
+        if (!FriendsOnFor(userId)) return Ok(new { Messages = new List<object>() });
         // v1.8.58 security: clamp `limit` (matches GetMessageThread).
         limit = Math.Clamp(limit, 1, 500);
         return Ok(new { Messages = _messagingService.GetConversationMessages(userId, convId, limit) });
@@ -719,7 +723,7 @@ public class AchievementBadgesController : ControllerBase
         [FromRoute] string convId,
         [FromBody] SendMessageRequest body)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Messaging disabled." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var fromName = User.FindFirst("Jellyfin-User")?.Value
                        ?? User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
                        ?? User.Identity?.Name
@@ -733,7 +737,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult CreateGroup([FromRoute] string userId, [FromBody] CreateGroupRequest body)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Messaging disabled." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err, c) = _messagingService.CreateGroup(userId, body?.Title, body?.ParticipantIds ?? new List<string>());
         return Ok(new { Success = ok, Message = err, Conversation = c });
     }
@@ -743,6 +747,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult RenameGroup([FromRoute] string userId, [FromRoute] string convId, [FromBody] RenameGroupRequest body)
     {
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err) = _messagingService.RenameGroup(userId, convId, body?.Title);
         return Ok(new { Success = ok, Message = err });
     }
@@ -752,6 +757,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult AddGroupMember([FromRoute] string userId, [FromRoute] string convId, [FromRoute] string newUserId)
     {
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err) = _messagingService.AddGroupMember(userId, convId, newUserId);
         return Ok(new { Success = ok, Message = err });
     }
@@ -761,6 +767,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult LeaveOrRemoveGroup([FromRoute] string userId, [FromRoute] string convId, [FromRoute] string targetUserId)
     {
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err) = _messagingService.LeaveOrRemoveGroup(userId, convId, targetUserId);
         return Ok(new { Success = ok, Message = err });
     }
@@ -770,6 +777,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult PromoteAdmin([FromRoute] string userId, [FromRoute] string convId, [FromRoute] string targetUserId)
     {
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err) = _messagingService.PromoteToAdmin(userId, convId, targetUserId);
         return Ok(new { Success = ok, Message = err });
     }
@@ -779,6 +787,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult DemoteAdmin([FromRoute] string userId, [FromRoute] string convId, [FromRoute] string targetUserId)
     {
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, err) = _messagingService.DemoteFromAdmin(userId, convId, targetUserId);
         return Ok(new { Success = ok, Message = err });
     }
@@ -788,6 +797,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult ClearConv([FromRoute] string userId, [FromRoute] string convId)
     {
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         var (ok, deleted) = _messagingService.ClearConversation(userId, convId);
         return Ok(new { Success = ok, Deleted = deleted });
     }
@@ -800,7 +810,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult> UploadAttachment([FromRoute] string userId)
     {
-        if (!FriendsFeatureOn) return Ok(new { Success = false, Message = "Messaging disabled." });
+        if (!FriendsOnFor(userId)) return Ok(new { Success = false, Message = "Messaging disabled." });
         // Read from Request.Form directly to avoid model-binding quirks
         // (`[FromForm] IFormFile` occasionally fails on top of our other
         // content filters). This route only accepts multipart/form-data.
@@ -821,7 +831,7 @@ public class AchievementBadgesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult> GetAttachment([FromRoute] string attachmentId)
     {
-        if (!FriendsFeatureOn) return NotFound();
+        if (!FriendsOnFor(CallerUserId())) return NotFound();
         var callerId = User.FindFirst("Jellyfin-UserId")?.Value
                        ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrWhiteSpace(callerId)) return Unauthorized();
@@ -2589,6 +2599,8 @@ public class AchievementBadgesController : ControllerBase
             ForceHideEquippedShowcase = c?.ForceHideEquippedShowcase ?? false,
             FriendsEnabled = c?.FriendsEnabled ?? true,
             FriendsSimpleMode = c?.FriendsSimpleMode ?? false,
+            // [issue #167] Only ever about the caller; false when anonymous.
+            FriendsDisabledForMe = SocialRestriction.IsRestricted(CallerUserId()),
             EnableCustomTabsIntegration = c?.EnableCustomTabsIntegration ?? false,
             EnablePluginPagesIntegration = c?.EnablePluginPagesIntegration ?? false,
             EnableUserMenuShortcut = c?.EnableUserMenuShortcut ?? false,
@@ -2643,6 +2655,7 @@ public class AchievementBadgesController : ControllerBase
             ForceHideEquippedShowcase = c?.ForceHideEquippedShowcase ?? false,
             FriendsEnabled = c?.FriendsEnabled ?? true,
             FriendsSimpleMode = c?.FriendsSimpleMode ?? false,
+            FriendsDisabledUserIds = c?.FriendsDisabledUserIds ?? new List<string>(),
             EnableCustomTabsIntegration = c?.EnableCustomTabsIntegration ?? false,
             EnablePluginPagesIntegration = c?.EnablePluginPagesIntegration ?? false,
             EnableUserMenuShortcut = c?.EnableUserMenuShortcut ?? false,
@@ -2695,6 +2708,9 @@ public class AchievementBadgesController : ControllerBase
         public bool ForceHideEquippedShowcase { get; set; } = false;
         public bool FriendsEnabled { get; set; } = true;
         public bool FriendsSimpleMode { get; set; } = false;
+        // [issue #167] Nullable like the integrations below: an admin page
+        // that predates the list must not clear it by saving.
+        public List<string>? FriendsDisabledUserIds { get; set; }
         // Nullable for the same reason as WatchCarryRetentionDays: omitted means
         // "keep what is stored". The admin page has two saves that post here.
         // The page integrations section reads the whole config and posts it
@@ -2778,6 +2794,7 @@ public class AchievementBadgesController : ControllerBase
         config.ForceHideEquippedShowcase = request.ForceHideEquippedShowcase;
         config.FriendsEnabled = request.FriendsEnabled;
         config.FriendsSimpleMode = request.FriendsSimpleMode;
+        if (request.FriendsDisabledUserIds is not null) config.FriendsDisabledUserIds = SocialRestriction.Normalize(request.FriendsDisabledUserIds);
         if (request.EnableCustomTabsIntegration is bool customTabs) config.EnableCustomTabsIntegration = customTabs;
         if (request.EnablePluginPagesIntegration is bool pluginPages) config.EnablePluginPagesIntegration = pluginPages;
         if (request.EnableUserMenuShortcut is bool userMenu) config.EnableUserMenuShortcut = userMenu;

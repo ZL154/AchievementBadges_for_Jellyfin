@@ -758,7 +758,8 @@
             var p = results[0] || {};
             var pr = results[1] || {};
             return {
-                enabled: p.FriendsEnabled !== false,
+                // [issue #167] Off for everyone, or for this account only.
+                enabled: p.FriendsEnabled !== false && p.FriendsDisabledForMe !== true,
                 simple: !!(p.FriendsSimpleMode || p.friendsSimpleMode),
                 corner: (pr.FriendsButtonCorner || pr.friendsButtonCorner || 'bottom-left').toLowerCase()
             };

@@ -206,6 +206,10 @@ public class PluginConfiguration : BasePluginConfiguration
     // friends API endpoints return empty responses.
     public bool FriendsEnabled { get; set; } = true;
 
+    // [issue #167] Accounts taken out of Friends and messaging (32-digit
+    // ids). See Helpers/SocialRestriction.
+    public List<string> FriendsDisabledUserIds { get; set; } = new();
+
     // When true, swap the drawer's Friends/Requests/Find tabs for a single
     // list of every user on the server — useful on small family servers
     // where the request/accept flow is friction that nobody needs.
