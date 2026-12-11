@@ -31,14 +31,14 @@
 
 A full progression, gamification and achievement system for Jellyfin that rewards users based on real viewing activity. Think Xbox Gamerscore meets Letterboxd meets Steam profile customization, built natively into your media server.
 
-> **Status:** Active development — **v2.4.2** is live: **genre and studio badges finally count what you watched** — TV episodes now credit studio badges, TMDb's composite genres ("Action & Adventure", "Sci-Fi & Fantasy") count for each part, and a studio's other names ("Walt Disney Pictures", "HBO Max") count for it, once per item — plus the Friends chat on phones and a plugin card image that survives the catalogue's crop. See [What's new in v2.4.2](#-whats-new-in-v242--genre-and-studio-badges-that-count-what-you-watched). v2.4.1 fixed what 2.4.0 got wrong on Jellyfin 12 (an uninstall that failed outright, a page that only worked in a private window), made the targeted badge cap a setting, added top-center toasts and the hidden-accounts option, and stopped the plugin breaking the server's API document. v2.4.0 brought **Jellyfin 12 support**, **targeted badges**, **JellyEmu game achievements** and your shop bling on the shareable card. Built on 2.3's friend profile cards and card skins, v2.2 "Your Screen, Your Rules", the v2.1 "Open Library" expansion, and v2.0 "Choose Your Loadout".
+> **Status:** Active development — **v2.4.3** is live: the plugin now **works behind a base URL** (`https://example.com/jellyfin`), **stops flooding a server it cannot reach**, speaks **Dutch**, lets friends **recommend a title** to each other, and lets an admin **switch Friends and messaging off for chosen users**. Tracearr history credits the minutes it had been dropping, and re-running the history scan no longer resets quests, combos or prestige. See [What's new in v2.4.3](#-whats-new-in-v243--base-urls-a-quieter-sidebar-and-friends-you-can-switch-off-per-user). v2.4.2 made genre and studio badges count TV episodes, composite genres and a studio's other names; v2.4.1 fixed what 2.4.0 got wrong on Jellyfin 12; v2.4.0 brought **Jellyfin 12 support**, **targeted badges**, **JellyEmu game achievements** and your shop bling on the shareable card. Built on 2.3's friend profile cards and card skins, v2.2 "Your Screen, Your Rules", the v2.1 "Open Library" expansion, and v2.0 "Choose Your Loadout".
 
 ---
 
 ## 📑 Table of contents
 
 - [Overview](#-overview)
-- [What's new in v2.4.2 — genre and studio badges that count what you watched](#-whats-new-in-v242--genre-and-studio-badges-that-count-what-you-watched) — episodes credit studio badges, composite genres and studio aliases count once per item, the Friends chat on phones, a new plugin card
+- [What's new in v2.4.3 — base URLs, a quieter sidebar, and Friends you can switch off per user](#-whats-new-in-v243--base-urls-a-quieter-sidebar-and-friends-you-can-switch-off-per-user) — base URL support, the request storm fix, per-user Friends off, recommend to a friend, Dutch, Tracearr minutes
 - [Core features](#-core-features)
   - [Badge system](#-badge-system) — 200+ achievements, 35+ categories, 6 rarities
   - [Rank system](#-rank-system) — 10 tiers from Rookie to Immortal
@@ -65,7 +65,7 @@ A full progression, gamification and achievement system for Jellyfin that reward
 - [API endpoints](#-api-endpoints)
 - [Screenshots](#-screenshots)
 - [Release history](#-release-history)
-- [Previous release notes](#-previous-release-notes) — full v2.4.1 / v2.4.0 / v2.3.x / v2.2.0 / v2.1.x notes
+- [Previous release notes](#-previous-release-notes) — full v2.4.2 / v2.4.1 / v2.4.0 / v2.3.x / v2.2.0 / v2.1.x notes
 - [Support the project](#-support-the-project)
 - [Credits & thanks](#-credits--thanks)
 - [License](#-license)
@@ -80,25 +80,41 @@ Designed to integrate cleanly with modern Jellyfin setups and themes like NetFin
 
 ---
 
-## 🚀 What's new in v2.4.2 — genre and studio badges that count what you watched
+## 🚀 What's new in v2.4.3 — base URLs, a quieter sidebar, and Friends you can switch off per user
 
-Genre and studio badges now count episodes, the composite genres TMDb gives TV shows, and the many names one studio goes by. On a real server this upgrade unlocked badges people had earned long ago and never received. **Drop-in upgrade from v2.4.x — no migration.** Full notes in [docs/release-notes/v2.4.2.md](docs/release-notes/v2.4.2.md).
+Everything since 2.4.2. **Drop-in upgrade from v2.4.x — no migration.** Full notes in [docs/release-notes/v2.4.3.md](docs/release-notes/v2.4.3.md).
 
-### 🏷️ Genre and studio badges (#154)
+### 🔗 Works behind a base URL (#155)
 
-- **TV episodes count toward studio badges.** Jellyfin keeps studios on the series, not its episodes, so *It's Not TV*, *Auntie Beeb* and *Netflix and Watch* only ever saw movies. Episodes now take their series' studios, live and in the watch-history scan.
-- **Composite genres count for each part.** TMDb gives shows "Action & Adventure" and "Sci-Fi & Fantasy", which *Action Hero*, *Sci-Fi Scholar* and *Fantasy Forever* never matched. "Sci-Fi" now counts as "Science Fiction" too.
-- **A studio's other names count.** Studio badges match the studio as a whole word — "Walt Disney Pictures" counts for Disney, "HBO Max" for HBO, "BBC Film" for BBC — plus "Home Box Office", "British Broadcasting Corporation" and "Ghibli".
-- **One item counts once per badge**, however many of its names match.
+With Jellyfin at `https://example.com/jellyfin`, every URL the plugin built from the server root missed the prefix, so the scripts answered 404 and nothing appeared: no toasts, no sidebar, no achievements page. The scripts, toast artwork, Revamp stylesheet, profile card and Back Home link now all follow the address the browser used, with a base URL, without one, or behind a proxy that publishes Jellyfin under another path.
 
-**What changes when you update:** watches already in your history start counting, so progress jumps and badges can unlock on the spot. On our own server the upgrade unlocked 11 genre badges across 23 profiles, and no one's progress went down. **Custom badges match the same way**, so a custom "War" badge now counts "War & Politics" shows. Episode plays from before this update stored no studio, so the TV side of the studio badges counts from now on.
+### 🌊 A sidebar that no longer floods the server (#161, #163)
 
-### 📱 Smaller fixes
+Some pages loaded the plugin's scripts twice, and one of them re-asked the server for its settings on every page change, enough to get users banned by fail2ban. The scripts now load once, share requests already in flight, back off when the server does not answer and give up on a request after 10 seconds. With Jellyfin down behind a proxy, one tab went from about 1,000 requests a minute to about 40.
 
-- **The Friends chat's message box no longer sits behind a phone's navigation bar (#147).** The drawer takes the height that is actually visible and keeps clear of the status and gesture bars.
-- **A plugin card image that survives the catalogue's crop (#146).** Jellyfin cropped the README banner down to its middle, cutting the text and losing the trophy; the card now has its own artwork.
+### 👨‍👩‍👧 Friends and messaging off for chosen users (#167)
 
-Big thanks to **[@mattsigal](https://github.com/mattsigal)** for the genre and studio fixes in his first PR here (#154), to **[@camarigor](https://github.com/camarigor)** for reviewing and testing it and for the once-per-item counting on top, and for the phone (#149) and card (#148) fixes; and to **[@Roboatlas21](https://github.com/Roboatlas21)** for #146 and #147.
+For a shared family account a child uses, say. Tick it on the config page under Friends: it gets no Friends button, cannot send or receive friend requests or messages, cannot be added to a group, and drops out of everyone's friend search and friends list. Badges, leaderboards and quests are unchanged. Six group-chat routes that ignored even the global Friends switch now respect both.
+
+### ✉️ Recommend a title to a friend (#175)
+
+An envelope button on an item's page sends it to a friend or a group through the Friends chat, with an optional note. A friend who may not see the title (library access, parental rating) gets "Not available in your library" and nothing else.
+
+### 🇳🇱 Dutch
+
+All 1,133 interface strings and all 468 badge titles and descriptions, by **[@YESNLars](https://github.com/YESNLars)**. Nine languages in all.
+
+### 📡 Tracearr minutes and a scan you can re-run (#177)
+
+Tracearr sends some durations as text, which the plugin read as missing, so those plays credited no watch time; they now count. The history scan rebuilds daily and time-of-day history only from dates actually recorded, and no longer resets prestige, combos, quests, milestones, boosts or paid power-ups. If your Tracearr totals looked low, run the watch-history scan once after updating.
+
+### 🧹 Smaller fixes
+
+- The **"Open shareable profile card"** link is readable on dark themes (#179).
+- The profile card's **back button** no longer logs a blocked-script error on every click (#157).
+- Four client files nothing ever loaded are gone (#159), and the **plugin card** is the original banner again, sized to fit.
+
+Big thanks to **[@camarigor](https://github.com/camarigor)** for the base URL work (#156), the request storm follow-up (#163), the back button (#158), the cleanup (#160), recommend to a friend (#176), the Tracearr and scan fixes (#178) and the link contrast (#180); to **[@crocodile13](https://github.com/crocodile13)** for tracking down the request storm in their first PR (#161); to **[@YESNLars](https://github.com/YESNLars)** for the Dutch translation (#174); and to **[@TuckBus](https://github.com/TuckBus)**, **[@not-marco](https://github.com/not-marco)**, **[@jokerdznx](https://github.com/jokerdznx)** and **[@bogdan-rgb](https://github.com/bogdan-rgb)** for #155, #167, #175 and #179.
 
 ---
 
@@ -905,7 +921,8 @@ Full per-version notes and signed binaries live on the GitHub Releases page:
 
 Highlights:
 
-- **v2.4.2** — genre and studio badges that count what you watched: episodes credit studio badges, TMDb composite genres ("Action & Adventure") count for each part, studio aliases and whole-word names ("Walt Disney Pictures", "HBO Max") count for their studio, each item once per badge (#154, @mattsigal, his first PR, with @camarigor); the Friends chat's message box stays above a phone's navigation bar (#147); a plugin card image that survives the catalogue's crop (#146)
+- **v2.4.3** — base URLs, a quieter sidebar, and Friends you can switch off per user: everything works under a Jellyfin base URL (#155); the sidebar stops flooding a server it cannot reach (#161/#163, @crocodile13's first PR); an admin can switch Friends and messaging off for chosen accounts (#167); recommend a title to a friend (#175); Dutch by @YESNLars (#174); Tracearr durations sent as text now credit minutes, and the history scan no longer resets player state (#177); readable profile card link (#179), back button without a blocked handler (#157), unused client files removed (#159), and the original banner back as the plugin card
+- **v2.4.2** — genre and studio badges that count what you watched: episodes credit studio badges, TMDb composite genres ("Action & Adventure") count for each part, studio aliases and whole-word names ("Walt Disney Pictures", "HBO Max") count for their studio, each item once per badge (#154, @mattsigal, their first PR, with @camarigor); the Friends chat's message box stays above a phone's navigation bar (#147); a plugin card image that survives the catalogue's crop (#146)
 - **v2.4.1** — what 2.4.0 got wrong, and a cap you can raise: the Jellyfin 12 package now reports the version it shipped as, so uninstall and the plugin image work (#140); a browser that cached Jellyfin's page before the install gets the plugin instead of a stale copy (#141); a **targeted badge cap** settable to 1000 with the overflow named (#129); the Revamp style no longer restyles Jellyfin's own controls (#133); a Custom Tab under a page-replacing theme renders again (#131); **top-center toasts** plus a server default, and the default UI style actually persists (#136/#43); login-hidden accounts can be kept out of other users' views (#138); and a type-name collision that had been **500ing the server's whole OpenAPI document** since 2.1.0 is gone
 - **v2.4.0** — Jellyfin 12, targeted badges, games: two packages per release (`x.y.z.0` for 10.11, `x.y.z.1` for 12) with the entry in 12's avatar menu and the `Authorization` header 12 requires (#109/#117/#122); `ContainerCompletionPercent` + `ItemPlayCount` with a library picker (#107/#108); JellyEmu game achievements (#115/#120); every shop cosmetic on the shareable card and the drawer card (#42/#119); toast position under Revamp (#116/#118); Pastel page leak, invisible borders/frames, stale stylesheet token, #97 diagnostics
 - **v2.3.1** — music fixes + leaderboards: tracks stop inheriting album/artist genres so custom music badges count correctly (#94), the scan replays played music so discography badges rebuild (#96), both leaderboards show your own rank, deleted accounts are excluded + prunable, and the Blades skin becomes Aurora
@@ -928,6 +945,28 @@ Highlights:
 ## 🗂️ Previous release notes
 
 Full notes for earlier versions, newest first.
+
+## 🚀 What's new in v2.4.2 — genre and studio badges that count what you watched
+
+Genre and studio badges now count episodes, the composite genres TMDb gives TV shows, and the many names one studio goes by. On a real server this upgrade unlocked badges people had earned long ago and never received. **Drop-in upgrade from v2.4.x — no migration.** Full notes in [docs/release-notes/v2.4.2.md](docs/release-notes/v2.4.2.md).
+
+### 🏷️ Genre and studio badges (#154)
+
+- **TV episodes count toward studio badges.** Jellyfin keeps studios on the series, not its episodes, so *It's Not TV*, *Auntie Beeb* and *Netflix and Watch* only ever saw movies. Episodes now take their series' studios, live and in the watch-history scan.
+- **Composite genres count for each part.** TMDb gives shows "Action & Adventure" and "Sci-Fi & Fantasy", which *Action Hero*, *Sci-Fi Scholar* and *Fantasy Forever* never matched. "Sci-Fi" now counts as "Science Fiction" too.
+- **A studio's other names count.** Studio badges match the studio as a whole word — "Walt Disney Pictures" counts for Disney, "HBO Max" for HBO, "BBC Film" for BBC — plus "Home Box Office", "British Broadcasting Corporation" and "Ghibli".
+- **One item counts once per badge**, however many of its names match.
+
+**What changes when you update:** watches already in your history start counting, so progress jumps and badges can unlock on the spot. On our own server the upgrade unlocked 11 genre badges across 23 profiles, and no one's progress went down. **Custom badges match the same way**, so a custom "War" badge now counts "War & Politics" shows. Episode plays from before this update stored no studio, so the TV side of the studio badges counts from now on.
+
+### 📱 Smaller fixes
+
+- **The Friends chat's message box no longer sits behind a phone's navigation bar (#147).** The drawer takes the height that is actually visible and keeps clear of the status and gesture bars.
+- **A plugin card image that survives the catalogue's crop (#146).** Jellyfin cropped the README banner down to its middle, cutting the text and losing the trophy; the card now has its own artwork.
+
+Big thanks to **[@mattsigal](https://github.com/mattsigal)** for the genre and studio fixes in their first PR here (#154), to **[@camarigor](https://github.com/camarigor)** for reviewing and testing it and for the once-per-item counting on top, and for the phone (#149) and card (#148) fixes; and to **[@Roboatlas21](https://github.com/Roboatlas21)** for #146 and #147.
+
+---
 
 ## 🚀 What's new in v2.4.1 — what 2.4.0 got wrong, and a cap you can raise
 
@@ -1145,9 +1184,11 @@ Not expected, just appreciated. Contributions — issues, PRs, translation fixes
 ## 🙏 Credits & thanks
 
 - **[@frenchyx24](https://github.com/frenchyx24)** — **full French translation of all 171 built-in badges** (hand-translated titles + descriptions, merged in v1.7.2 from [issue #5](https://github.com/ZL154/AchievementBadges_for_Jellyfin/issues/5)). Also filed the original multi-language feature request and the deactivate-equipped-badges / quest-customization / Xbox-logo bug reports that shaped v1.6.1 → v1.7.x. Merci beaucoup !
-- **[@camarigor](https://github.com/camarigor)** — in v2.4.2 the review and once-per-item counting on @mattsigal's genre and studio fixes (#154), the phone-safe Friends drawer (#149) and the new plugin card art (#148); in v2.4.1 the targeted badge cap and per-play rework (#130), the Custom Tabs panel repair (#132), the Revamp style scoping (#134), top-center toasts with the server default (#137), the hidden-accounts option (#139) and the correction to the #140/#141 fixes (#144); the v2.4.0 Jellyfin 12 build and web-client rework (#117/#122), targeted badges (#108), JellyEmu game achievements (#120), the shop cosmetics on the shareable card (#119) and the toast-position fix (#118); before that the v2.3.0 friend profile cards and public-summary endpoint (#76), Tracearr history integration (#77/#84/#85), library + artist completion wiring (#80/#81), the watch-time carry reliability work (#87/#89/#91/#92), the music fixes in v2.3.1 (#94/#96), and the profile data-loss (#59/#60) and gzip-injection (#46) fixes.
-- **[@mattsigal](https://github.com/mattsigal)** — the genre and studio badge fixes in v2.4.2 (#154): TV episodes crediting their series' studios, TMDb composite genres, and the studio name aliases, which on a real server unlocked genre badges people had earned long before. His first PR here.
-- **[@Roboatlas21](https://github.com/Roboatlas21)** — diagnosed both Jellyfin 12 faults fixed in v2.4.1 from his own logs (#140, #141), and reported the cropped plugin card (#146) and the phone chat box (#147) fixed in v2.4.2.
+- **[@camarigor](https://github.com/camarigor)** — in v2.4.3 base URL support (#156), the request storm follow-up (#163), the profile card back button (#158), the unused-files cleanup (#160), recommend to a friend (#176), the Tracearr and history scan fixes (#178) and the profile card link contrast (#180); in v2.4.2 the review and once-per-item counting on @mattsigal's genre and studio fixes (#154), the phone-safe Friends drawer (#149) and the new plugin card art (#148); in v2.4.1 the targeted badge cap and per-play rework (#130), the Custom Tabs panel repair (#132), the Revamp style scoping (#134), top-center toasts with the server default (#137), the hidden-accounts option (#139) and the correction to the #140/#141 fixes (#144); the v2.4.0 Jellyfin 12 build and web-client rework (#117/#122), targeted badges (#108), JellyEmu game achievements (#120), the shop cosmetics on the shareable card (#119) and the toast-position fix (#118); before that the v2.3.0 friend profile cards and public-summary endpoint (#76), Tracearr history integration (#77/#84/#85), library + artist completion wiring (#80/#81), the watch-time carry reliability work (#87/#89/#91/#92), the music fixes in v2.3.1 (#94/#96), and the profile data-loss (#59/#60) and gzip-injection (#46) fixes.
+- **[@mattsigal](https://github.com/mattsigal)** — the genre and studio badge fixes in v2.4.2 (#154): TV episodes crediting their series' studios, TMDb composite genres, and the studio name aliases, which on a real server unlocked genre badges people had earned long before. Their first PR here.
+- **[@crocodile13](https://github.com/crocodile13)** — tracked down the double bootstrap and request storm that got users banned by fail2ban (#161), their first PR here.
+- **[@YESNLars](https://github.com/YESNLars)** — the Dutch translation in v2.4.3 (#174): every interface string and every badge.
+- **[@Roboatlas21](https://github.com/Roboatlas21)** — diagnosed both Jellyfin 12 faults fixed in v2.4.1 from their own logs (#140, #141), and reported the cropped plugin card (#146) and the phone chat box (#147) fixed in v2.4.2.
 - **[@Daemon-Network](https://github.com/Daemon-Network)** — the original Music & Books request (#24), and thorough real-music-library testing of 2.3.0 that surfaced the three music bugs fixed in v2.3.1.
 - **[@TsunamicFlame](https://github.com/TsunamicFlame)** — the Custom Tabs / Plugin Pages request (#37), the friend profile cards and shop-cosmetics-on-the-card request (#42), the JellyEmu game achievements request (#115), the toast-position report (#116), and the field testing behind all of them.
 - **[@unknownTGG](https://github.com/unknownTGG)** — the targeted-badges request (#107) that became `ContainerCompletionPercent` and `ItemPlayCount`.
