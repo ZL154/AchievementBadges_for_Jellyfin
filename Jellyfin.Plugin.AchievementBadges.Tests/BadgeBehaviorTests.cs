@@ -145,7 +145,7 @@ public class BadgeBehaviorTests : IDisposable
     public void NavigationIntegrationTranslations_ArePresentInEveryUiLocale()
     {
         var assembly = typeof(Plugin).Assembly;
-        var locales = new[] { "en", "de", "fr", "es", "it", "pt", "zh", "ja" };
+        var locales = new[] { "en", "de", "fr", "es", "it", "nl", "pt", "zh", "ja" };
         var keys = new[]
         {
             "settings.navigation_integrations",

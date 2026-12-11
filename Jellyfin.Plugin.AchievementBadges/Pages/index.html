@@ -1625,6 +1625,7 @@ font-size:0.88em;
                                 <option value="es">Español</option>
                                 <option value="de">Deutsch</option>
                                 <option value="it">Italiano</option>
+                                <option value="nl">Nederlands</option>
                                 <option value="pt">Português</option>
                                 <option value="ja">日本語</option>
                                 <option value="zh">中文</option>
@@ -2107,6 +2108,7 @@ font-size:0.88em;
                                 <option value="es">Español</option>
                                 <option value="de">Deutsch</option>
                                 <option value="it">Italiano</option>
+                                <option value="nl">Nederlands</option>
                                 <option value="pt">Português</option>
                                 <option value="zh">中文</option>
                                 <option value="ja">日本語</option>
@@ -2173,6 +2175,11 @@ font-size:0.88em;
                             <input type="checkbox" id="abFcFriendsSimpleMode">
                             <span data-i18n="admin.fc.friends_simple">Simple friends mode: show every server user instead of request/accept flow</span>
                         </label>
+                        <div style="margin:0.25em 0 1em;">
+                            <div style="font-weight:600; margin-bottom:0.25em;" data-i18n="admin.fc.friends_disabled_users">Friends and messaging off for these users</div>
+                            <div class="secondaryText" style="margin-bottom:0.5em;" data-i18n="admin.fc.friends_disabled_users_help">For a shared family account a child uses, say. A ticked account gets no Friends button, cannot send or receive friend requests or messages, and does not appear in anyone's friend search or friends list. Badges, leaderboards and quests are unchanged.</div>
+                            <div id="abFcFriendsDisabledUsers" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:0.25em 1em; max-height:14em; overflow:auto;"></div>
+                        </div>
                         <button is="emby-button" type="button" class="raised button-submit" id="abFcSaveBtn" data-i18n="admin.btn_save_feature_config">Save feature config</button>
                         <div id="abFcStatus" class="secondaryText"></div>
                     </div>
@@ -2444,7 +2451,7 @@ font-size:0.88em;
             if (stored) return stored;
         } catch (e) { /* ignore */ }
         var nav = (navigator.language || navigator.userLanguage || 'en').toLowerCase().slice(0, 2);
-        var supported = ['en','fr','es','de','it','pt','zh','ja'];
+        var supported = ['en','fr','es','de','it','nl','pt','zh','ja'];
         return supported.indexOf(nav) >= 0 ? nav : 'en';
     }
     function apply(dict) {
@@ -4540,9 +4547,52 @@ font-size:0.88em;
             if (friendsOnEl) friendsOnEl.checked = c.FriendsEnabled !== false; // default true
             var friendsSimpleEl = document.getElementById('abFcFriendsSimpleMode');
             if (friendsSimpleEl) friendsSimpleEl.checked = !!c.FriendsSimpleMode;
+            renderFriendsDisabledUsers(c.FriendsDisabledUserIds || []);
         }).catch(function (e) {
             if (fcStatusEl) fcStatusEl.textContent = tr('admin.msg.feature_config_load_failed', 'Failed to load feature config:') + ' ' + (e.message || e);
         });
+    }
+
+    // [issue #167] Accounts with Friends and messaging off. The server keeps
+    // 32-digit ids; Jellyfin's /Users answers with the same form.
+    function normalizeUserIdForList(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
+    var _friendsDisabledRendered = false;
+    function renderFriendsDisabledUsers(selectedIds) {
+        var host = document.getElementById('abFcFriendsDisabledUsers');
+        if (!host) return;
+        var selected = {};
+        (selectedIds || []).forEach(function (id) { selected[normalizeUserIdForList(id)] = true; });
+        _friendsDisabledRendered = false;
+        fetchJson('Users').then(function (users) {
+            users = Array.isArray(users) ? users.slice() : [];
+            users.sort(function (a, b) {
+                return getUserDisplayName(a).localeCompare(getUserDisplayName(b), undefined, { sensitivity: 'base' });
+            });
+            host.innerHTML = '';
+            users.forEach(function (user) {
+                if (!user || !user.Id) return;
+                var label = document.createElement('label');
+                label.style.cssText = 'display:flex; align-items:center; gap:0.4em;';
+                var box = document.createElement('input');
+                box.type = 'checkbox';
+                box.value = normalizeUserIdForList(user.Id);
+                box.checked = !!selected[box.value];
+                var name = document.createElement('span');
+                name.textContent = getUserDisplayName(user);
+                label.appendChild(box);
+                label.appendChild(name);
+                host.appendChild(label);
+            });
+            _friendsDisabledRendered = true;
+        }).catch(function () {
+            host.textContent = tr('admin.user_picker_empty', 'No users found');
+        });
+    }
+    function readFriendsDisabledUsers() {
+        if (!_friendsDisabledRendered) return null;
+        var host = document.getElementById('abFcFriendsDisabledUsers');
+        if (!host) return null;
+        return Array.prototype.map.call(host.querySelectorAll('input[type=checkbox]:checked'), function (b) { return b.value; });
     }
 
     // Wire up the file picker + reset button for the custom Xbox logo.
@@ -4612,7 +4662,8 @@ font-size:0.88em;
             RedactUsernamesInAuditLog: !!(document.getElementById('abFcRedactUsernamesInAuditLog') || {}).checked,
             ForceHideEquippedShowcase: !!(document.getElementById('abFcForceHideEquippedShowcase') || {}).checked,
             FriendsEnabled: (document.getElementById('abFcFriendsEnabled') || { checked: true }).checked,
-            FriendsSimpleMode: !!(document.getElementById('abFcFriendsSimpleMode') || {}).checked
+            FriendsSimpleMode: !!(document.getElementById('abFcFriendsSimpleMode') || {}).checked,
+            FriendsDisabledUserIds: readFriendsDisabledUsers()
         }).then(function (res) {
             if (fcStatusEl) {
                 var msg = tr('admin.msg.feature_config_saved', 'Feature config saved.');

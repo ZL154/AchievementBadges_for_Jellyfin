@@ -208,6 +208,7 @@ Standout sub-collections:
 - **Type-to-search** user picker in the Find tab (not a giant dropdown of every server user)
 - **Red unread badge** on the floating button + Requests tab when someone has sent you a friend request
 - **Mutual** indicator on friend rows; **Auto-accept** kicks in if the target has already sent a request to you
+- **Per-user off switch (#167)** — an admin can take chosen accounts out of Friends and messaging entirely; see [Admin features](#-admin-features)
 - **Privacy toggles** in user settings: *Appear offline to friends* (always shows you as offline), *Hide what I'm watching* (still online, but the series/episode is hidden), and *Hide my last watched when offline*. Enforced server-side in `FriendsService.BuildFriendRow` — can't be bypassed by client tampering
 - **Compact request rows** — Accept / Decline / Cancel buttons are icon-only with tooltips, so the Requests tab doesn't visually bloat
 - Drawer follows the Classic/Revamp toggle — sets `body[data-ab-style="revamp"]` so the same tokens apply globally
@@ -220,6 +221,7 @@ Xbox-Guide-style chat built into the Friends drawer. No external service, no Web
 - **Messages tab** next to Friends / Requests / Find, with threads newest-first, avatars, last-message preview + timestamp, and a per-conversation unread count
 - **1:1 DMs** and **group chats** (2–20 participants, named, rename + leave + members list)
 - **Image attachments** — PNG / JPEG / GIF / WebP up to 8 MB, server-side magic-byte verification so nobody can smuggle a `.exe` renamed to `.png`. Click-to-zoom lightbox
+- **Recommend to a friend (#175)**: an envelope in the button row of an item's page opens the Friends drawer with that title attached. Open a chat with a friend, or a group in the Messages tab, add a note if you like, and send; your friend gets a card that opens the item. The server only accepts a title the sender can see, and the card asks Jellyfin for the item with the reader's own account, so someone who cannot see it (a library they have no access to, a parental rating above theirs) gets "Not available in your library" without the title or the poster. The envelope shows once you have a friend
 - **Read receipts** — single green ✓ for delivered, double green ✓✓ for read. Per-participant `readBy` map so group receipts work too
 - **Edit and delete** your own messages via WhatsApp-style dropdown — click anywhere on your own bubble to open the menu, 24-hour edit window
 - **Clear conversation** button in the chat gear menu (wipes both sides, confirm dialog)
@@ -311,7 +313,7 @@ A gear icon on the achievements page opens a full settings panel with auto-save:
 
 ### 🌍 Languages
 
-- **8 languages** — English, Français, Español, Deutsch, Italiano, Português, 中文 (简体), 日本語
+- **9 languages** — English, Français, Español, Deutsch, Italiano, Nederlands, Português, 中文 (简体), 日本語 (Dutch by [@YESNLars](https://github.com/YESNLars), v2.4.3)
 - **~2,200 UI keys** translated across every tab (achievements profile, stats, heatmap, streak calendar, prestige leaderboard, notification prefs, server stats, compare, leaderboards, recap, quests, admin page, and every v2.0 Loadout surface)
 - **All 200+ built-in badges** translated — titles + descriptions per language, with hand-tailored cultural references (the *Spirited Away* badge is *Le Voyage de Chihiro* / *El Viaje de Chihiro* / *Chihiros Reise* / *La Città Incantata* / *A Viagem de Chihiro* / *千与千寻* / *千と千尋*)
 - **Badge categories + rarities** also localised ("Binge" → "Marathon", "Legendary" → "Légendaire", etc.)
@@ -326,6 +328,7 @@ A gear icon on the achievements page opens a full settings panel with auto-save:
 - **Feature Controls** — kill switches for leaderboard, compare, activity feed, prestige, quests
 - **Force Privacy Mode** — override all users to hidden from all social features
 - **Keep accounts hidden from the login screen out of other users' views (#138)**: an account with Jellyfin's *Hide this user from login screens* stays out of the leaderboards, the activity feed, friend search, compare and profile cards for everyone else. Hidden accounts, administrators and the account's existing friends still see it. Off by default, and with every account hidden from the login screen it changes nothing even when on, since hidden accounts see each other
+- **Friends and messaging off for chosen users (#167)** — tick accounts on the config page, such as a shared family account a child uses. A ticked account gets no Friends button, cannot send or receive friend requests or messages, and does not appear in anyone's friend search or friends list; badges, leaderboards and quests are unchanged
 - **Max Equipped Badges** — server-wide cap (1-10)
 - **Restrict Badge Visibility** — users can only see their own badges
 - **Disable Badge Categories** — hide entire categories (e.g. "Late Night" for family servers)
