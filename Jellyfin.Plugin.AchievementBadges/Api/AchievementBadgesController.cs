@@ -1273,7 +1273,7 @@ public class AchievementBadgesController : ControllerBase
         // payload can't bloat the on-disk profile with megabytes of attacker-
         // supplied data. (The ASP.NET request body limit still caps total
         // size, but these are the fields we actually round-trip into JSON.)
-        var allowedLangs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "default", "en", "fr", "es", "de", "it", "pt", "zh", "ja" };
+        var allowedLangs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "default", "en", "fr", "es", "de", "it", "nl", "pt", "zh", "ja" };
         prefs.Language = string.IsNullOrWhiteSpace(prefs.Language) || !allowedLangs.Contains(prefs.Language)
             ? "default" : prefs.Language.ToLowerInvariant();
 
@@ -2755,7 +2755,7 @@ public class AchievementBadgesController : ControllerBase
         config.WelcomeMessage = request.WelcomeMessage ?? "";
         // Only accept known language codes; default to "en".
         var lang = (request.DefaultLanguage ?? "en").ToLowerInvariant();
-        var allowedLangs = new HashSet<string> { "en", "fr", "es", "de", "it", "pt", "zh", "ja" };
+        var allowedLangs = new HashSet<string> { "en", "fr", "es", "de", "it", "nl", "pt", "zh", "ja" };
         if (!allowedLangs.Contains(lang)) lang = "en";
         config.DefaultLanguage = lang;
         config.TracearrUrl = (request.TracearrUrl ?? "").Trim();
