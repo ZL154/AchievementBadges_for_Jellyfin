@@ -9,7 +9,7 @@
 # accepts csharp from its GitHub Action wrapper. Until then this Dockerfile
 # exists primarily for OpenSSF Scorecard's Fuzzing-check scaffolding
 # detection (which looks at file presence, not behavior).
-FROM gcr.io/oss-fuzz-base/base-builder@sha256:e67da2b0f6156b29b62734305a8c74db61aaf3158c7ab96386a07974fb33cdc8
+FROM gcr.io/oss-fuzz-base/base-builder@sha256:ef1a4280f887012c6ddd016b51e4452455902aacb2bb0f5d33ff03b9f17be0dd
 
 # Stage the repo and the build script at the paths CFLite expects.
 COPY . $SRC/AchievementBadges
