@@ -79,6 +79,34 @@ public class Jellyfin12ShellTests
         Assert.True(modern > legacy);
     }
 
+    // #187: Jellyfin Enhanced uses the box before the avatar as its button
+    // tray unless that sibling is itself a link or button. A clickable div
+    // also receives every click bubbling up from the controls placed in it.
+    [Fact]
+    public void TheEquippedStripIsADirectLinkRatherThanAButtonHost()
+    {
+        var js = ReadEmbedded("sidebar.js");
+        var start = js.IndexOf("function injectHeader()", StringComparison.Ordinal);
+        var end = js.IndexOf("function injectUserMenu()", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var header = js[start..end];
+
+        Assert.Contains("var container=document.createElement('a')", header, StringComparison.Ordinal);
+        Assert.Contains("container.id=HEADER_ID", header, StringComparison.Ordinal);
+        Assert.Contains("container.href='#/achievements'", header, StringComparison.Ordinal);
+        Assert.Contains("color:inherit;", header, StringComparison.Ordinal);
+        Assert.Contains("container.setAttribute('aria-label', container.title)", header, StringComparison.Ordinal);
+        Assert.DoesNotContain("container.addEventListener('click'", header, StringComparison.Ordinal);
+
+        Assert.Contains("hdr.setAttribute('aria-label', hdr.title)", js, StringComparison.Ordinal);
+        Assert.Contains("#ab-header-badges:empty{display:none !important;}", js, StringComparison.Ordinal);
+
+        var refresh = js.IndexOf("function refreshShowcases()", StringComparison.Ordinal);
+        var next = js.IndexOf("function tryInject()", StringComparison.Ordinal);
+        Assert.True(refresh >= 0 && next > refresh);
+        Assert.Contains("var dot=document.createElement('span')", js[refresh..next], StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("sidebar.js")]
     [InlineData("standalone.js")]

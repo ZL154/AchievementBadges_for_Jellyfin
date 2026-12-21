@@ -98,6 +98,7 @@
             var s = document.createElement('style');
             s.id = 'ab-header-styles';
             s.textContent =
+                '#ab-header-badges:empty{display:none !important;}' +
                 '@media (max-width: 640px){' +
                     '#ab-header-badges{display:none !important;}' +
                 '}';
@@ -184,6 +185,7 @@
         var hdr = document.getElementById(HEADER_ID);
         if (hdr){
             hdr.title = tr('sidebar.equipped_badges', 'Equipped Badges');
+            hdr.setAttribute('aria-label', hdr.title);
         }
         var um = document.getElementById(USER_MENU_ID);
         if (um){
@@ -456,11 +458,14 @@
             }
             if(!headerRight){ return; }
             console.log('[AchievementBadges] injectHeader: found header, adding badges container');
-            var container=document.createElement('div');container.id=HEADER_ID;
-            container.style.cssText='display:flex;align-items:center;gap:3px;margin-right:6px;';
+            // #187: Jellyfin Enhanced uses the element before the avatar as
+            // its button tray, but skips links. Keep its buttons outside the
+            // strip so badge navigation and visibility apply only to badges.
+            var container=document.createElement('a');container.id=HEADER_ID;
+            container.href='#/achievements';
+            container.style.cssText='display:flex;align-items:center;gap:3px;margin-right:6px;color:inherit;text-decoration:none;';
             container.title=tr('sidebar.equipped_badges', 'Equipped Badges');
-            container.style.cursor='pointer';
-            container.addEventListener('click',function(){window.location.hash='/achievements';});
+            container.setAttribute('aria-label', container.title);
             var parent=headerRight.parentElement;
             if(parent)parent.insertBefore(container,headerRight);
             refreshShowcases();
@@ -553,9 +558,9 @@
                 if(badges&&badges.length){
                     badges.forEach(function(b){
                         var color=rc(b.Rarity);
-                        var dot=document.createElement('div');dot.title=b.Title+' ('+b.Rarity+')';
+                        var dot=document.createElement('span');dot.title=b.Title+' ('+b.Rarity+')';
                         dot.style.cssText='width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:'+color+'26;border:1.5px solid '+(ring||color)+';box-shadow:0 0 12px '+(ring||color)+'55'+(ring?', 0 0 0 1px '+ring:'')+';';
-                        dot.innerHTML='<span class="material-icons" style="font-family:Material Icons;font-size:16px;line-height:1;color:#fff;">'+icName(b.Icon)+'</span>';
+                        dot.innerHTML='<span class="material-icons" aria-hidden="true" style="font-family:Material Icons;font-size:16px;line-height:1;color:#fff;">'+icName(b.Icon)+'</span>';
                         hdr.appendChild(dot);
                     });
                 }
