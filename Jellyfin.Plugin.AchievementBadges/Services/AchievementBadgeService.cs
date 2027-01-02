@@ -2025,10 +2025,13 @@ public class AchievementBadgeService : IDisposable
                     }
                 }
 
-                var currentStreak = GetCurrentWatchStreak(counters);
-                if (currentStreak > counters.BestWatchStreak)
+                // The run around this play's own day, not the one ending at
+                // the newest date: history scans and Tracearr replay older
+                // days, and a streak that ended long ago still counts as best.
+                var streak = GetWatchStreakAround(counters, today);
+                if (streak > counters.BestWatchStreak)
                 {
-                    counters.BestWatchStreak = currentStreak;
+                    counters.BestWatchStreak = streak;
                 }
             }
 
@@ -4205,6 +4208,22 @@ public class AchievementBadgeService : IDisposable
             }
         }
 
+        return streak;
+    }
+
+    /// <summary>
+    /// Length of the run of consecutive watch days that contains the given day.
+    /// </summary>
+    internal static int GetWatchStreakAround(UserAchievementCounters counters, DateOnly day)
+    {
+        bool Watched(DateOnly d) => counters.WatchDates.Contains(
+            d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
+        if (!Watched(day)) return 0;
+
+        var streak = 1;
+        for (var d = day; d > DateOnly.MinValue && Watched(d.AddDays(-1)); d = d.AddDays(-1)) streak++;
+        for (var d = day; d < DateOnly.MaxValue && Watched(d.AddDays(1)); d = d.AddDays(1)) streak++;
         return streak;
     }
 
