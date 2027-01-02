@@ -722,10 +722,15 @@ public class AchievementBadgeService : IDisposable
             var monthNames = new[] { "", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
             var dowNames = new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
 
-            // We don't have time-of-day stored, so use lifetime totals as fallback for genres etc.
-            var topGenres = c.GenreItemCounts.OrderByDescending(kv => kv.Value).Take(5).Select(kv => new { Name = kv.Key, Count = kv.Value }).ToList();
-            var topDirectors = c.DirectorItemCounts.OrderByDescending(kv => kv.Value).Take(5).Select(kv => new { Name = kv.Key, Count = kv.Value }).ToList();
-            var topActors = c.ActorItemCounts.OrderByDescending(kv => kv.Value).Take(5).Select(kv => new { Name = kv.Key, Count = kv.Value }).ToList();
+            // Profiles from before the per-year tallies have none until the
+            // next history scan. Empty lists then, not lifetime totals
+            // presented as this year's.
+            var topGenres = TopForYear(c.GenreItemCountsByYear, year);
+            var topDirectors = TopForYear(c.DirectorItemCountsByYear, year);
+            var topActors = TopForYear(c.ActorItemCountsByYear, year);
+            var minutesInYear = c.MinutesByDate
+                .Where(kvp => kvp.Key.StartsWith(prefix, StringComparison.Ordinal))
+                .Sum(kvp => (long)kvp.Value);
 
             return new
             {
@@ -745,8 +750,46 @@ public class AchievementBadgeService : IDisposable
                 TopDirectors = topDirectors,
                 TopActors = topActors,
                 BestStreak = c.BestWatchStreak,
-                TotalHoursWatched = c.TotalMinutesWatched / 60
+                TotalHoursWatched = minutesInYear / 60
             };
+        }
+    }
+
+    private static string YearPrefix(int year)
+        => year.ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + "|";
+
+    private static List<object> TopForYear(Dictionary<string, int> counts, int year)
+    {
+        var prefix = YearPrefix(year);
+        return counts
+            .Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .OrderByDescending(kv => kv.Value)
+            .Take(5)
+            .Select(kv => (object)new { Name = kv.Key[prefix.Length..], Count = kv.Value })
+            .ToList();
+    }
+
+    // Past maxPerYear names, keeps that year's keepPerYear most watched: the
+    // same cap the lifetime director and actor tallies have.
+    private static void CountForYear(
+        Dictionary<string, int> counts, string prefix, IEnumerable<string>? names, int maxPerYear, int keepPerYear)
+    {
+        if (names is null) return;
+
+        foreach (var name in names)
+        {
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            var key = prefix + name.Trim();
+            counts.TryGetValue(key, out var count);
+            counts[key] = count + 1;
+        }
+
+        if (counts.Count <= maxPerYear) return;
+        var ofYear = counts.Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+        if (ofYear.Count <= maxPerYear) return;
+        foreach (var kv in ofYear.OrderByDescending(kv => kv.Value).Skip(keepPerYear))
+        {
+            counts.Remove(kv.Key);
         }
     }
 
@@ -2285,6 +2328,15 @@ public class AchievementBadgeService : IDisposable
                         .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
                     counters.ActorItemCounts = keep;
                 }
+            }
+
+            // Same tallies for Year Wrapped, from recorded dates only.
+            if (!skipDateCounters)
+            {
+                var yearPrefix = YearPrefix(timestamp.Year);
+                CountForYear(counters.GenreItemCountsByYear, yearPrefix, context.Genres, int.MaxValue, int.MaxValue);
+                CountForYear(counters.DirectorItemCountsByYear, yearPrefix, context.Directors, 200, 100);
+                CountForYear(counters.ActorItemCountsByYear, yearPrefix, context.Actors, 500, 200);
             }
 
             if (!string.IsNullOrWhiteSpace(context.LibraryName))

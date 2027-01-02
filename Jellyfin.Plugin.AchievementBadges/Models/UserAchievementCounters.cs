@@ -144,6 +144,12 @@ public class UserAchievementCounters
     public Dictionary<string, int> DirectorItemCounts { get; set; } = new();
     public Dictionary<string, int> ActorItemCounts { get; set; } = new();
     public Dictionary<string, int> LibraryItemCounts { get; set; } = new();
+
+    // Year Wrapped: the same three tallies per calendar year, keyed
+    // "2026|Comedy". A flat map on purpose, so CounterFloor covers it.
+    public Dictionary<string, int> GenreItemCountsByYear { get; set; } = new();
+    public Dictionary<string, int> DirectorItemCountsByYear { get; set; } = new();
+    public Dictionary<string, int> ActorItemCountsByYear { get; set; } = new();
     public Dictionary<string, int> LibraryCompletionPercents { get; set; } = new();
 
     // [issue #79] Per-artist discography completion, played tracks over the
